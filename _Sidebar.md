@@ -1,10 +1,10 @@
 ### [Home](Home)
 
-* [NaPTAN](NaPTAN)
-* [Stop Location & Area](Stop-Location-and-Area)
 * [Editing Relation Tags](Editing-Relation-Tags)
-* [U-Turns Without a Turning Circle](U-Turns-Without-a-Turning-Circle)
 * [New Relations](New-Relations)
+* [Stop Location & Area](Stop-Location-&-Area)
+* [U-Turns Without a Turning Circle](U%E2%80%90Turns-Without-a-Turning-Circle)
+* [NaPTAN](NaPTAN)
 
 ---
 
