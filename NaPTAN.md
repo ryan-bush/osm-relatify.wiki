@@ -158,3 +158,5 @@ NaPTAN record itself changes later, you're asked again.
 route can't be uploaded** — the submit button stays hidden behind a warning, the same
 as any other high-severity problem. Stops the route doesn't call at are left alone,
 since you're not editing them.
+
+**NaPTAN data may be incorrect.** Values such as street name are often entered incorrectly into NaPTAN, and if spellings are slightly different, it is usually best to leave them and check in person or a reputable source.
