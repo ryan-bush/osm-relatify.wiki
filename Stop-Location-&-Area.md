@@ -9,7 +9,7 @@ stop positions belong to one physical place, they're grouped by a
 Right-clicking any stop opens a menu with whichever of these apply to it, alongside
 **Tags** and **Inspect**:
 
-<img width="516" height="224" alt="Screenshot 2026-09-12 at 21 45 28" src="https://github.com/user-attachments/assets/c23a76b9-a4ad-4333-8521-a86b978a2768" />
+<img width="577" height="266" alt="Screenshot 2026-09-13 at 13 27 43" src="https://github.com/user-attachments/assets/92c4da78-6ef9-49b8-a4b8-6cfd69694734" />
 
 Here the stop already has a `stop_area` queued (✓), which is why that button is
 highlighted — see [Stop areas](#stop-areas) below.
@@ -21,11 +21,15 @@ in its form. For a stop **already in OSM** that has no stop position yet, right-
 it and choose **Add stop position**:
 
 <img width="489" height="287" alt="Screenshot 2026-09-12 at 21 47 26" src="https://github.com/user-attachments/assets/aa871ff6-2624-46a8-b87a-cc1badbb2053" />
+<img width="312" height="386" alt="Screenshot 2026-09-13 at 13 31 04" src="https://github.com/user-attachments/assets/6fdd3b73-2bbe-43bd-97bc-407304296e9d" />
+
 
 Either way, the stop is projected onto the nearest member way of the route, and shown
 as a ringed dot joined to the platform by a dashed line. Confirming inserts the node
 into that way between the two nodes it falls between, and it joins the relation with
 role `stop`.
+
+<img width="215" height="166" alt="Screenshot 2026-09-13 at 13 37 06" src="https://github.com/user-attachments/assets/13a82cbe-7b32-4749-a3fa-a78c30390a1b" />
 
 A few things limit where and when this is offered:
 
@@ -57,6 +61,8 @@ each side of the road plus the stop position that serves each. The editor alread
 works out which stops belong together (same name, same place), so it can offer the
 relation directly: right-click a stop and choose **Stop area**.
 
+<img width="564" height="229" alt="Screenshot 2026-09-13 at 13 36 04" src="https://github.com/user-attachments/assets/533dbc10-ff51-4013-bab3-39cf59c43476" />
+
 You get the stops it would group, each labelled with the role it would take
 (`platform` or `stop`), and a button to queue it. Queuing doesn't upload anything by
 itself — it's created in the same changeset as the rest of the route, tagged
@@ -65,6 +71,8 @@ stops' own name, with any stop letter or "opp"/"NW-bound" style suffix stripped)
 Stops you've just added — including ones pulled in from NaPTAN — are grouped in too,
 so a stop added from NaPTAN goes into the area alongside the one across the road that
 was already mapped.
+
+<img width="437" height="257" alt="Screenshot 2026-09-13 at 13 37 38" src="https://github.com/user-attachments/assets/686db9eb-15d5-413f-8a3b-c64a876ae636" />
 
 If the stops are **already** in a stop area, the editor says so and offers to add
 whichever ones are missing from it — a stop position you just created, say — instead
