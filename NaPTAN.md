@@ -129,6 +129,8 @@ Two low-severity warnings use NaPTAN data; neither blocks uploading:
   having been picked by mistake. This one only reads the tag already on the stop, so it
   works even without the NaPTAN download.
 
+<img width="405" height="180" alt="Screenshot 2026-09-13 at 16 32 48" src="https://github.com/user-attachments/assets/5995986b-060d-4148-9661-5ff0b9d13341" />
+
 ## When NaPTAN and OSM disagree
 
 Filling in tags (above) only ever adds what a stop is missing. Where the stop and
