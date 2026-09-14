@@ -30,6 +30,7 @@ cover only what this fork adds on top of that.
   the router turn a bus around somewhere OSM doesn't tag as a turning circle.
 - **[New Relations](New-Relations)** — building a route relation from scratch instead
   of editing an existing one.
+- **[Route Masters](Route-Masters)** - creating and editing route masters
 
 ## Running it locally
 
