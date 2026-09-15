@@ -9,6 +9,8 @@ are the same line.
 Relatify shows you the master a route belongs to, lets you put a route into one, and lets
 you work through every variant of a line from the master itself.
 
+> **Please Note:** If editing multiple routes from the same route master, please allow a few minutes for the changes to be picked up by Overpass.
+
 ---
 
 ## Where to find it
