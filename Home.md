@@ -1,7 +1,7 @@
 # OSM Relatify
 
 OSM Relatify is a web editor for mapping public transport routes (bus and tram) in
-OpenStreetMap. It downloads a relation — or a patch of map to start a new one — lets
+OpenStreetMap. It downloads a relation - or a patch of map to start a new one - lets
 you click the ways the route follows, and uploads a clean changeset when you're done.
 
 ![Application preview](https://github.com/ryan-bush/osm-relatify/blob/main/resources/application-preview.png?raw=true)
@@ -18,19 +18,21 @@ cover only what this fork adds on top of that.
 
 ## Pages in this wiki
 
-- **[NaPTAN](NaPTAN)** — how the NaPTAN download works, suggesting and adding missing
+- **[NaPTAN](NaPTAN)** - how the NaPTAN download works, suggesting and adding missing
   stops, filling in tags on stops already in OSM, and resolving disagreements between
   NaPTAN and OSM.
-- **[Stop Location & Area](Stop-Location-and-Area)** — adding the `stop_position` node
+- **[Stop Location & Area](Stop-Location-and-Area)** - adding the `stop_position` node
   where the bus actually halts, and grouping a stop's platforms and positions into a
   `stop_area` relation.
-- **[Editing Relation Tags](Editing-Relation-Tags)** — changing a route's tags without
+- **[Editing Relation Tags](Editing-Relation-Tags)** - changing a route's tags without
   leaving the editor.
-- **[U-Turns Without a Turning Circle](U-Turns-Without-a-Turning-Circle)** — letting
+- **[U-Turns Without a Turning Circle](U-Turns-Without-a-Turning-Circle)** - letting
   the router turn a bus around somewhere OSM doesn't tag as a turning circle.
-- **[New Relations](New-Relations)** — building a route relation from scratch instead
+- **[New Relations](New-Relations)** - building a route relation from scratch instead
   of editing an existing one.
 - **[Route Masters](Route-Masters)** - creating and editing route masters
+- **[Overpass](Overpass)** - what Overpass is used for, its limitations, configuring
+  fallback mirrors, and the errors it can produce and how to fix them.
 
 ## Running it locally
 
