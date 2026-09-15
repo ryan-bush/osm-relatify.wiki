@@ -18,8 +18,8 @@ you work through every variant of a line from the master itself.
 | What you want | Where |
 | --- | --- |
 | See which master a route is in | **Route master** block, under the tag table, while editing a route |
-| Put a route into a master | Same block — **Find route masters** or **Create one** |
-| Take a route out of a master | Same block — **Remove this route** |
+| Put a route into a master | Same block - **Find route masters** or **Create one** |
+| Take a route out of a master | Same block - **Remove this route** |
 | Edit a master's tags | **Edit tags** in that block, or **Edit its tags** in the variant list |
 | Work through a whole line | Enter the master's id, or **Show all variants** |
 
@@ -38,11 +38,11 @@ beside each if you would rather open it on osm.org.
 
 It will also tell you when something looks wrong:
 
-- **Its ref is 72, but this route's is 71.** — the master and the route disagree about the number.
-- **It is a master of tram routes, but this is a bus route.** — `route_master` does not match the route's own kind.
-- **This route is in 2 route masters. It should be in only one.** — nothing is offered to change while that is true; untangle it first.
-- **1 more member not listed.** — the master holds something that is not a route relation, or more members than were looked up.
-- **Could not check whether this route is in a route master.** — the lookup failed. Nothing is offered, because an empty answer here would read as "not in one" and invite you to create a second master beside the one it is already in. Reload the relation to try again.
+- **Its ref is 72, but this route's is 71.** - the master and the route disagree about the number.
+- **It is a master of tram routes, but this is a bus route.** - `route_master` does not match the route's own kind.
+- **This route is in 2 route masters. It should be in only one.** - nothing is offered to change while that is true; untangle it first.
+- **1 more member not listed.** - the master holds something that is not a route relation, or more members than were looked up.
+- **Could not check whether this route is in a route master.** - the lookup failed. Nothing is offered, because an empty answer here would read as "not in one" and invite you to create a second master beside the one it is already in. Reload the relation to try again.
 
 ---
 
@@ -68,8 +68,8 @@ those routes belong to.
 - More than one candidate and you pick from the list, then press **Add to it**.
 - Nothing found says so: *"No route master was found for ref 9 in the downloaded area."*
 
-Change the route's ref afterwards and the result is set aside — what was found for the old
-ref is not an answer about the new one — so search again.
+Change the route's ref afterwards and the result is set aside - what was found for the old
+ref is not an answer about the new one - so search again.
 
 <img width="709" height="757" alt="Screenshot 2026-09-14 at 12 01 32" src="https://github.com/user-attachments/assets/2ad9240d-8596-4e77-aed3-c694958318c4" />
 
@@ -80,19 +80,19 @@ ref is not an answer about the new one — so search again.
 | Tag | Value |
 | --- | --- |
 | `type` | `route_master` |
-| `route_master` | the route's own kind — `bus`, `tram` or `trolleybus` |
+| `route_master` | the route's own kind - `bus`, `tram` or `trolleybus` |
 | `ref` | the route's ref |
 | `name` | `Bus 9`, `Tram 3`, `Trolleybus 12` |
 | `network`, `operator`, `colour` | copied, when the route has them |
 
-The tag table opens so you can change any of it. `type` and `route_master` are locked —
+The tag table opens so you can change any of it. `type` and `route_master` are locked -
 they are what makes the relation a master and what Relatify reads it back by.
 
 <img width="700" height="943" alt="Screenshot 2026-09-14 at 12 08 46" src="https://github.com/user-attachments/assets/88b6db6b-7a42-4e3e-b024-51cbeb10b650" />
 
 **The ref stays in step, both ways.** Correct the route's ref and the new master follows
 it; correct it on the master and the route follows. Anything you have typed over by hand
-is yours and is left alone — change the master's name to `Bus 9 (Wroughton)` and it keeps
+is yours and is left alone - change the master's name to `Bus 9 (Wroughton)` and it keeps
 that name however the ref moves afterwards.
 
 Clearing the master's ref does not clear the route's.
@@ -139,7 +139,7 @@ its ref, name and where it runs from and to.
 - A member that is not a PTv2 route Relatify can open is listed, but without an Edit button: *"Not a PTv2 route this application can open, so it is left alone here."*
 - A master holding something that is not a route relation says so: *"It also holds way/9, which a route master should not."*
 
-Nothing is downloaded for the master itself — only the variant you pick. Each is fetched
+Nothing is downloaded for the master itself - only the variant you pick. Each is fetched
 fresh when you select it and uploaded on its own.
 
 **Unsaved work is protected.** Leaving a route that has queued stops, stop positions, stop
@@ -165,14 +165,14 @@ list reports, naming the variants each point is about:
 <img width="387" height="251" alt="Screenshot 2026-09-14 at 19 41 45" src="https://github.com/user-attachments/assets/018b4a0e-4c89-4e1d-a942-4b95896ef90b" />
 
 Anything neither side states is left alone: a tag the master does not carry is not one its
-variants are wrong about. Nothing here changes anything — they are things to look at.
+variants are wrong about. Nothing here changes anything - they are things to look at.
 
 ---
 
 ## Editing the master from the list
 
 **Edit its tags** opens the master's tags in the list, without going through one of its
-routes first — which is a strange place to stand to fix the operator of a whole line.
+routes first - which is a strange place to stand to fix the operator of a whole line.
 
 <img width="339" height="765" alt="Screenshot 2026-09-14 at 19 22 22" src="https://github.com/user-attachments/assets/f1a1c859-6924-4319-ab3c-40cc7fca6981" />
 
