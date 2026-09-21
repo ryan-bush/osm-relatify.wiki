@@ -1,189 +1,168 @@
 # Overpass
 
-[Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) is where Relatify
-gets everything about the map around a route: the roads (ways) a route can run over,
-existing bus stops, stop positions and `stop_area` relations nearby, and which nodes
-are tagged `highway=turning_circle`. It is **not** where the relation itself comes
-from — the route's own tags and membership are read straight from the OSM API, so a
-`404 Relation not found` is an OSM API problem, not an Overpass one.
+[Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) supplies everything
+Relatify knows about the map around a route:
 
-Panning the map doesn't re-download everything: the visible area is split into a grid
-(`DOWNLOAD_RELATION_GRID_SIZE`, roughly 1 km per cell) and only the cells you haven't
-already fetched are queried, so a long route is built up incrementally rather than in
-one very large request.
+- the roads (ways) a route can run over
+- existing bus stops, stop positions and `stop_area` relations nearby
+- which nodes are tagged `highway=turning_circle`
+
+The relation itself does **not** come from Overpass. Its tags and members are read
+straight from the OSM API, so `404 Relation not found` is an OSM API problem, not an
+Overpass one.
+
+## How many queries Relatify sends
+
+The main public instance, `overpass-api.de`, gives each IP address **two query slots**.
+A slot is held for as long as the query that took it runs, and the instance hands out
+roughly two queries a minute per address. A third query while both are in use is
+refused with HTTP `429 Too Many Requests`.
+
+Relatify keeps its own traffic inside that allowance:
+
+| Action | Overpass queries |
+| --- | --- |
+| Loading an existing route | **2**: the route's bounding box, then the area around it. The route masters its `ref` could join and the country (for driving side) are folded into the area query rather than sent separately. |
+| Panning or zooming out | **1**, and only for grid cells not already downloaded. |
+| Uploading changes that split a way | **1** lookup of the other relations those ways belong to. |
+| Looking up route masters on request (e.g. after changing the `ref`) | **1**. |
+
+The map is split into a grid of roughly 1 km cells (`DOWNLOAD_RELATION_GRID_SIZE`), and
+only cells you haven't fetched yet are queried. A long route is built up bit by bit
+rather than in one huge request.
+
+Because the allowance is per address, several people using one Relatify server share
+it. On a busy shared server, expect to fall back to the second instance more often (see
+[What happens on a 429](#what-happens-on-a-429)).
 
 ## Limitations
 
-- **Regional extracts answer successfully with nothing.** An instance built from a
-  country or regional extract (`overpass.osm.ch`, `overpass.osm.jp`, and similar)
-  doesn't error outside its own coverage — it just returns an empty result, which
-  looks exactly like "there's genuinely no data here." Only **worldwide** instances
-  belong in the configured list.
-- **A stale instance doesn't fail either.** One that has fallen behind live OSM
-  answers every query successfully, just from an old snapshot. Editing from data like
-  that would make the app think a stop or `stop_area` added since is still missing,
-  and offer to recreate it — or miss a relation member someone else added. Two of the
-  mirrors this fork used to default to, `overpass.kumi.systems` and
-  `overpass.private.coffee`, both sat on the same snapshot from 2026-06-01 through
-  September 2026 without ever returning an error. See
-  [Refusing stale data](#refusing-stale-data) below for how this is now caught instead
-  of silently trusted.
-- **Not every instance can serve `out meta`.** Splitting a way that belongs to other
-  relations needs the `@version` Overpass hands back for those relations, which OSM's
-  API requires to accept the resulting edit. An instance built without metadata can't
-  provide it. This is why the Britain & Ireland instance
-  (`overpass.atownsend.org.uk`) isn't in the default list — it also happens to be
-  reachable over IPv6 only, which rules it out on IPv4-only hosts as well.
-- **Even a healthy instance lags live OSM** by anywhere from seconds to a couple of
-  minutes. A stop, way or relation you just uploaded may not reappear immediately if
-  you reload straight after.
-- **Very large queries can time out or get truncated**, the same as with any Overpass
-  instance. The relation query is capped at Overpass's own `[timeout:180]`, sent with
-  a 360-second client-side timeout; lookups of existing parents/stop areas use a
-  60-second Overpass timeout. Starting a **brand-new** relation is additionally capped
-  to 256 grid cells of visible map — past that, the app asks you to zoom in rather
-  than risk a query too big to answer at all (panning still downloads more as you go,
-  once you've started).
-- **Public instances are shared infrastructure.** Rate limiting and overload are
-  normal, especially on the default main instance at busy times — this is exactly what
-  the mirror list and retry logic below exist to absorb.
+**Regional extracts return nothing, successfully.** An instance built from a country or
+regional extract (`overpass.osm.ch`, `overpass.osm.jp`, …) doesn't error outside its
+own area. It returns an empty result, which looks exactly like "nothing is mapped
+here". Only use **worldwide** instances.
 
-## Configuring mirrors
+**Stale instances don't fail either.** An instance that has fallen behind answers every
+query from an old snapshot. Editing from that data makes the app think stops or stop
+areas added since are missing, and offer to recreate them. `overpass.kumi.systems` and
+`overpass.private.coffee`, which this fork used to default to, both sat on a
+2026-06-01 snapshot until September 2026 without returning a single error.
+[Refusing stale data](#refusing-stale-data) covers how this is now caught.
 
-Two environment variables control this:
+**Not every instance can serve `out meta`.** Splitting a way that belongs to other
+relations needs each relation's `@version`, which the OSM API requires to accept the
+edit. Instances built without metadata can't provide it. That rules out the Britain &
+Ireland instance (`overpass.atownsend.org.uk`), which is also IPv6-only.
+
+**Even a healthy instance lags live OSM**, by seconds to a couple of minutes. Something
+you've just uploaded may not show up if you reload straight away.
+
+**Very large queries can time out.** The area query's Overpass timeout grows with the
+number of grid cells, up to `[timeout:180]`, and the app waits twice that long for the
+reply. The bounding-box and parent-relation lookups use a 60-second timeout, and the
+route master lookup 30 seconds. A
+**brand-new** relation's first download is limited to 256 grid cells; beyond that the
+app asks you to zoom in. Once started, panning downloads more as you go.
+
+**Public instances are shared.** Rate limits and overload are normal, especially on
+the main instance at busy times. The mirror list and retry logic exist to absorb this.
+
+## Configuration
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `OVERPASS_API_INTERPRETER` | Comma-separated Overpass endpoints, tried in order. | `https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter` |
 | `OVERPASS_API_ATTEMPTS` | Attempts on one endpoint before moving to the next. | `2` |
+| `OVERPASS_MAX_DATA_AGE` | How far behind live OSM (in seconds) a reply may be before it's refused. `0` turns the check off. | `3600` (1 hour) |
 
-The default pair is deliberate: `overpass-api.de` is the main public instance, and
-`maps.mail.ru`'s Overpass mirror was measured at only about a minute behind while
-still covering the whole world, so it stands in when the main instance is overloaded.
+The default pair is deliberate. `overpass-api.de` is the main public instance.
+`maps.mail.ru` covers the whole world and was measured about a minute behind live OSM,
+so it stands in when the main instance is busy or has no free slot.
 
-If you'd rather point at something else, pick a **worldwide** instance from the
+To use something else, pick a **worldwide** instance from the
 [wiki's public instance list](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances),
-or run a dedicated one for heavy use. List as many as you like, comma-separated —
-they're tried strictly in the order given.
+or run your own for heavy use. List as many as you like; they're tried strictly in
+order.
 
-## Refusing stale data
+### Refusing stale data
 
-A third variable guards against the "answers fine, just wrong" failure mode above:
+Every Overpass reply says how current its data is: `timestamp_osm_base` in JSON,
+`osm_base` on the `<meta>` element in XML. If that stamp is older than
+`OVERPASS_MAX_DATA_AGE`, the reply is thrown away and the next mirror is tried.
 
-| Variable | Purpose | Default |
+A healthy instance is normally seconds to a couple of minutes behind, so the one-hour
+default should never trigger on a working mirror. It exists for the six-weeks-stale
+case above.
+
+## Retries and fallback
+
+Relatify works through the configured instances in order, making up to
+`OVERPASS_API_ATTEMPTS` attempts on each. Between attempts it waits 1 s, then 2 s,
+then 4 s, and so on, unless the instance has said how long to wait (see below).
+
+What happens depends on the reply:
+
+| Reply | What Relatify does |
+| --- | --- |
+| Can't connect within 5 s, DNS or TLS failure, or the reply times out | Retry, then move to the next instance. |
+| `429` | Ask the instance when a slot frees up (see below). |
+| `502`, `503` or `504` | Retry, then move to the next instance. These mean overload or a gateway timeout and are almost always temporary. |
+| `200`, but the body is an error | Retry, then move to the next instance. |
+| `200` with data older than `OVERPASS_MAX_DATA_AGE` | Skip the rest of this instance's attempts and move to the next one. Asking again won't make it fresher. |
+| Any other status (`400`, `401`, `403`, a `500`, …) | Fail immediately, with no retry and no fallback. This usually means a malformed query or similar that another server won't fix. |
+
+If every instance is used up, the app returns one of the `503` errors in
+[Errors you might see](#errors-you-might-see).
+
+### What happens on a 429
+
+A `429` means both of this address's slots are busy. Retrying after a fixed second or
+two just gets refused again, so Relatify checks the instance's `/api/status` page,
+which says how many slots are free and when the next one is released:
+
+- **A slot is free, or frees up within 20 seconds**: wait until then (plus a second)
+  and retry the same instance.
+- **The wait is longer than 20 seconds, or the status page doesn't say**: move straight
+  to the next instance. It has its own slots, so it's quicker than waiting.
+
+### Errors hidden inside a 200
+
+Overpass sometimes answers `200 OK` when the query actually failed. Relatify treats
+both of these as failures:
+
+- **An HTML error page**, usually when the instance is too busy to start the query:
+
+  `runtime error: open64: 0 Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy to handle your request.`
+
+- **A `remark` in otherwise valid JSON/XML**, meaning Overpass gave up partway through
+  and returned only what it had so far:
+
+  `runtime error: Query timed out in "recurse" at line 1`
+
+  Without this check, a cut-off reply would look like an area with nothing in it.
+
+Harmless remarks such as `"considered 3 areas"` are ignored. Only a remark containing
+the word "error" counts as a failure.
+
+## Errors you might see
+
+The server console logs the reason for every failed attempt as an
+`[OVERPASS] ⚠️ …` line: whether the instance was unreachable (and why), returned a bad
+status, had no free slot, or answered with an error. Check there first.
+
+| What you see | Why | Fix |
 | --- | --- | --- |
-| `OVERPASS_MAX_DATA_AGE` | How far behind live OSM a reply may be before it's refused. | `3600` seconds (1 hour); `0` disables the check |
+| `503` "Overpass API is currently unavailable, please try again later" | Every instance failed every attempt: rate-limited, overloaded, or answered with an error. | Wait and retry. If it happens often, add another mirror, raise `OVERPASS_API_ATTEMPTS`, or run your own instance. |
+| `503` "Could not reach any Overpass instance…" | No instance answered at all. This is almost always the network on the Relatify server's side, not Overpass. | Check the server's internet connection, DNS and firewall. |
+| `503` "Every Overpass instance is out of date - the closest, `<url>`, is `<n>` behind…" | Every instance that answered was older than `OVERPASS_MAX_DATA_AGE`. | Wait for one to catch up, or add a fresher mirror. Only set `OVERPASS_MAX_DATA_AGE=0` if you accept the risk of duplicate stops. |
+| `500` Internal Server Error, no useful detail | An instance returned a status outside the retry set, such as its own `500` or a `400` for a malformed query. | Check the server console for the traceback. If the query looks fine, please report it. |
+| `400` "Zoom in before creating a relation; the visible area is too large to download." | A brand-new relation's first download would cover more than 256 grid cells. Not an Overpass error. | Zoom in, click **Create** again, then pan to extend the route. |
+| Data looks out of date right after uploading | Overpass normally lags live OSM by seconds to a couple of minutes. | Wait a moment, then use **↻ Reload** in the edit view. |
+| Data is missing in one region, with no error | A regional-extract instance is configured and returns nothing outside its area. | Only list worldwide instances in `OVERPASS_API_INTERPRETER`. |
+| Browser console: "Failed to fetch", no HTTP response | The browser couldn't reach Relatify's own server. Overpass problems still come back as a proper HTTP error. | Check the Relatify server is running. |
 
-Every Overpass reply says how current its data is — `timestamp_osm_base` in a JSON
-reply, `osm_base` on the `<meta>` element in XML. Relatify reads that stamp; if it's
-older than `OVERPASS_MAX_DATA_AGE`, the reply is treated as unusable and the app moves
-on to the next configured mirror rather than trusting it. An hour is generous — a
-healthy instance is normally seconds to a couple of minutes behind — so this should
-essentially never trigger against a working mirror; it exists for exactly the
-six-week-stale scenario mentioned above.
+In the app, a failed load shows as "❌ Relation load failed - 503" (or the relevant
+status). The browser console shows `POST /query` with the message above as the
+response body.
 
-## How the retry and fallback logic works
-
-For each configured URL, in order, the app makes up to `OVERPASS_API_ATTEMPTS`
-attempts, waiting longer between each (1 s, 2 s, 4 s, …). Within one attempt:
-
-1. **A network-level failure** (connection refused, DNS failure, TLS error, timeout)
-   — retried, then the next mirror if attempts on this one run out.
-2. **HTTP 429, 502, 503 or 504** — treated the same as a network failure: Overpass
-   returns these for rate limiting, gateway timeouts and general overload, and they're
-   almost always transient.
-3. **HTTP 200, but the payload itself reports a failure** — retried exactly like the
-   above. Overpass sometimes answers with success at the HTTP level while the *body*
-   says otherwise: an HTML error page (typically when the instance is too busy to even
-   start the query), or valid JSON/XML that stopped partway through and left a
-   `remark` describing why. Two real examples this app recognises:
-   - `runtime error: open64: 0 Success /osm3s_osm_base
-     Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy
-     to handle your request.` — an HTML page from an overloaded instance.
-   - `runtime error: Query timed out in "recurse" at line 1` — a `remark` in an
-     otherwise well-formed reply, meaning Overpass gave up partway through and handed
-     back only whatever it had collected. Without this check, that partial reply would
-     silently look like "an area with nothing in it" instead of an error.
-   A harmless remark (e.g. `"considered 3 areas"`) is left alone — only one containing
-   the word "error" counts as a failure.
-4. **The reply is fresh data** — checked against `OVERPASS_MAX_DATA_AGE` as above. Too
-   old, and the app gives up on this mirror entirely for this query (there's no point
-   waiting and asking the same stale instance again) and moves to the next one.
-5. **Any other status code** (e.g. 400, 401, 403, or a 500 outside the retry set) is
-   treated as a hard failure: it's raised immediately, without retrying and without
-   falling back to another mirror. A status like this usually means something
-   structural — a malformed query or an authentication problem — that trying a
-   different server won't fix.
-
-If every mirror is exhausted this way, the app raises one of the two errors described
-next.
-
-## Errors you might see, and how to fix them
-
-Quick reference — details and full message text for each are below the table.
-
-| What you see | Why it happens | Common fix |
-| --- | --- | --- |
-| `503` "Overpass API is currently unavailable, please try again later" | Every configured mirror failed every attempt: unreachable, rate-limited (429), overloaded (502/503/504), or answered 200 with an error page/remark. | Wait and retry. Add more mirrors to `OVERPASS_API_INTERPRETER`, raise `OVERPASS_API_ATTEMPTS`, or run a dedicated instance. |
-| `503` "Every Overpass instance is out of date - the closest, `<url>`, is `<n>` behind…" | Every mirror that answered was older than `OVERPASS_MAX_DATA_AGE` (default 1 hour). | Wait for an instance to catch up, add a fresher mirror, or set `OVERPASS_MAX_DATA_AGE=0` to accept the risk. |
-| `500` Internal Server Error, no useful detail | A mirror returned a status outside the retry set — its own `500`, or a `400` from a malformed query. Raised immediately, never retried or wrapped in a friendly message. | Check the server console for the traceback and `[OVERPASS] ⚠️` lines. Usually a query bug or an instance behaving unexpectedly — worth reporting if the query looks fine. |
-| No error shown, but data looks incomplete or wrong right after uploading | Overpass normally lags live OSM by seconds to a couple of minutes. | Reload after a short wait (the edit view's **↻ Reload** button). |
-| No error shown, but data is missing entirely in one region | A regional-extract mirror (e.g. `overpass.osm.ch`, `overpass.osm.jp`) is configured and silently returns nothing outside its own coverage. | Only use worldwide instances in `OVERPASS_API_INTERPRETER`. |
-| Browser console: "Failed to fetch", no HTTP response at all | The app's own server isn't reachable — not Overpass, which would still return a proper HTTP response (e.g. a 503) even when it's the one that's down. | Check the app's own server process is running. |
-| `400` "Zoom in before creating a relation; the visible area is too large to download." | Client-side guard: a brand-new relation's very first query would cover more than 256 grid cells. | Zoom in, click **Create** again, then pan to extend the route once it's started. |
-
-**"Overpass API is currently unavailable, please try again later"** *(HTTP 503)*
-Every configured mirror failed every attempt — unreachable, rate-limited, overloaded,
-or answering 200-with-an-error. The browser console shows `POST /query 503` with this
-text as the response body (and the app's own message box shows it as
-"❌ Relation load failed - 503"). The *actual* reason for each failed attempt is only
-in the server's own console, as `[OVERPASS] ⚠️ ...` lines — one per attempt, saying
-whether that mirror was unreachable, returned a bad status, or answered with an error
-page.
-*Fix:* wait a bit and retry, since busy public instances usually recover. If this
-happens often, add more mirrors to `OVERPASS_API_INTERPRETER` so there's somewhere
-else to fall back to, raise `OVERPASS_API_ATTEMPTS` if a particular instance is
-usually fine but flaky, or run a dedicated instance for heavy use.
-
-**"Every Overpass instance is out of date - the closest, `<url>`, is `<n>` minutes/hours/days
-behind. Editing from data that old would recreate stops that already exist, so please
-try again later."** *(HTTP 503)*
-At least one mirror answered normally, but every one that did was older than
-`OVERPASS_MAX_DATA_AGE`.
-*Fix:* wait for the named instance (or another in your list) to catch up; add a mirror
-that isn't affected; or, only if you deliberately want to accept the risk described
-above, set `OVERPASS_MAX_DATA_AGE=0` to turn the check off.
-
-**A bare `POST /query 500 (Internal Server Error)` with no useful message**
-A mirror answered with a status code outside the retry set — its own `500`, or a `400`
-because the query itself was malformed. This path is raised immediately rather than
-retried or wrapped in a friendly message, so the browser gets a generic, unhelpful
-error.
-*Fix:* check the server's own console for the traceback and the `[OVERPASS] ⚠️` lines
-leading up to it. This usually means either a genuine bug in the query the app built,
-or an Overpass instance behaving unexpectedly — worth reporting as an issue if the
-query looks reasonable.
-
-**Route or stop data looks incomplete or wrong right after uploading**
-Not an error — Overpass normally lags live OSM by seconds to a couple of minutes.
-Reload after a short wait (the edit view's **↻ Reload** button).
-
-**Data is missing entirely in one region, with no error at all**
-A regional-extract mirror (`overpass.osm.ch`, `overpass.osm.jp`, or similar) is
-configured, and it silently returns nothing outside its own coverage area.
-*Fix:* only use worldwide instances in `OVERPASS_API_INTERPRETER`.
-
-**The browser console shows "Failed to fetch" with no HTTP response at all**
-This means the browser couldn't reach *this app's own server* — not Overpass. A down
-Overpass instance would still produce a proper HTTP response from the app (a 503, as
-above); a fetch failure with nothing at all means the app's own process isn't
-reachable.
-*Fix:* check the app's server is actually running.
-
-**"Zoom in before creating a relation; the visible area is too large to download.
-Panning downloads more as you go."** *(HTTP 400)*
-Not an Overpass error either — a client-side guard that stops the very first query of
-a [brand-new relation](New-Relations) from being too large for Overpass to answer at
-all.
-*Fix:* zoom in, click **Create** again, then pan to extend the route once it's
-started.
+See also: [New relations](New-Relations).
