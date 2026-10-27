@@ -74,6 +74,7 @@ the main instance at busy times. The mirror list and retry logic exist to absorb
 | `OVERPASS_API_INTERPRETER` | Comma-separated Overpass endpoints, tried in order. | `https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter` |
 | `OVERPASS_API_ATTEMPTS` | Attempts on one endpoint before moving to the next. | `2` |
 | `OVERPASS_MAX_DATA_AGE` | How far behind live OSM (in seconds) a reply may be before it's refused. `0` turns the check off. | `3600` (1 hour) |
+| `OVERPASS_NEXTGIS_KEY`, `OVERPASS_FAIRWAYMAPPER_KEY` | Keys for the keyed instances, tried before the public ones. See [Overpass Instances](Overpass-Instances). | Unset |
 
 The default pair is deliberate. `overpass-api.de` is the main public instance.
 `maps.mail.ru` covers the whole world and was measured about a minute behind live OSM,

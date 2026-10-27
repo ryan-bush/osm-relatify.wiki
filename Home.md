@@ -9,7 +9,8 @@ you click the ways the route follows, and uploads a clean changeset when you're 
 This wiki documents **this fork** ([`ryan-bush/osm-relatify`](https://github.com/ryan-bush/osm-relatify)),
 which adds several things on top of the [original project](https://github.com/Zaczero/osm-relatify)
 by Kamil Monicz: tag editing, custom changeset comments, U-turns without a turning
-circle, creating relations from scratch, and NaPTAN integration for Great Britain.
+circle, creating relations from scratch, NaPTAN integration for Great Britain,
+satellite imagery, and a choice of Overpass servers.
 
 The [upstream wiki](https://wiki.openstreetmap.org/wiki/Relatify) documents the
 original tool and still applies to everything the two share — loading a relation,
@@ -33,6 +34,10 @@ cover only what this fork adds on top of that.
 - **[Route Masters](Route-Masters)** - creating and editing route masters
 - **[Overpass](Overpass)** - what Overpass is used for, its limitations, configuring
   fallback mirrors, and the errors it can produce and how to fix them.
+- **[Overpass Instances](Overpass-Instances)** - the Overpass servers you can use,
+  adding keys for NextGIS and FairwayMapper, and picking one in the app.
+- **[Satellite Imagery](Satellite-Imagery)** - the Esri and Mapbox imagery layers, and
+  setting up a Mapbox token.
 
 ## Running it locally
 
